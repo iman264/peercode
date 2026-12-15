@@ -314,25 +314,20 @@
         }
 
         .lang-select {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid #666;
-            background: #3a3a3a;
-            color: #FFD43B;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
-            outline: none;
-        }
+    background: #1E1E1E;
+    color: #FFD43B;
+    border: 1px solid #666;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
 
-        .lang-select:focus {
-            border-color: #FFD43B;
-        }
-
-        .lang-select:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+.lang-select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
         .save-status {
             color: #86EFAC;
@@ -921,10 +916,10 @@
                         <button class="tool-button save-button" id="saveButton">💾 Save</button>
                         <button class="tool-button ghost-button" id="highlightButton" title="Select lines, then click. Click again on the same lines to remove the highlight.">🖍 Highlight selection</button>
                         <button class="tool-button ghost-button" id="clearHighlightButton">Clear my highlights</button>
-                        <select id="languageSelect" class="lang-select" title="Programming language">
-                            <option value="python">Python</option>
-                            <option value="cpp">C++</option>
-                        </select>
+                        <select class="lang-select" id="languageSelect" aria-label="Programming language" disabled>
+    <option value="python">Python</option>
+    <option value="cpp">C++</option>
+</select>
                         <span class="save-status" id="saveStatus"></span>
                     </div>
 
@@ -1007,7 +1002,8 @@
         </div>
 
     </div>
-        <script src="https://cdn.jsdelivr.net/pyodide/v0.28.1/full/pyodide.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.28.1/full/pyodide.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
 
@@ -1073,15 +1069,8 @@
             const roleStatus = document.getElementById("roleStatus");
             const gutterInner = document.getElementById("gutterInner");
             const highlightInner = document.getElementById("highlightInner");
-            const languageSelect = document.getElementById("languageSelect");
 
             document.getElementById("dashboardLink").href = dashboardUrl;
-
-            // Template kod untuk setiap bahasa
-            const TEMPLATES = {
-                python: 'print("Hello, World!")',
-                cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}'
-            };
 
             function showStatus(message) {
                 saveStatus.textContent = message;
@@ -1117,22 +1106,20 @@
             editor.value = room.code || "";
             document.getElementById("roomCodeText").textContent = room.join_code;
 
-            // Set bahasa dari database (default python jika tiada)
-            room.language = room.language || "python";
-            languageSelect.value = room.language;
-
             // -------------------------------------------------
             // 4. DATA DALAM PAGE (semua dari Supabase)
             // -------------------------------------------------
             let participants = [];
             let me = null;
-            let highlights = [];
-            let comments = [];
-            let messages = [];
+            let highlights = [];           // highlight (tersimpan)
+            let comments = [];             // komen teacher
+            let messages = [];             // mesej chat
             let lastSavedCode = room.code || "";
 
             // -------------------------------------------------
             // 5. SALURAN MASA NYATA (Broadcast + Presence)
+            //    Semua channel.on(...) didaftar di bahagian 17,
+            //    dan subscribe dibuat paling akhir.
             // -------------------------------------------------
             const channel = supabaseClient.channel("room:" + room.id, {
                 config: {
@@ -1149,6 +1136,7 @@
                 });
             }
 
+            // Isyarat: ada data berubah, rakan perlu muat semula
             function notify(kind) {
                 channel.send({
                     type: "broadcast",
@@ -1158,7 +1146,7 @@
             }
 
             // -------------------------------------------------
-            // 6. PESERTA dan ROLE
+            // 6. PESERTA dan ROLE (disimpan dalam pangkalan data)
             // -------------------------------------------------
             async function loadParticipants() {
                 const { data, error } = await supabaseClient
@@ -1187,6 +1175,7 @@
                     };
                 });
 
+                // Owner sentiasa di atas
                 list.sort(function(a, b) {
                     return (b.memberRole === "owner" ? 1 : 0) - (a.memberRole === "owner" ? 1 : 0);
                 });
@@ -1251,14 +1240,12 @@
                     highlightButton.style.display = "none";
                     clearHighlightButton.style.display = "none";
                     saveButton.style.display = "none";
-                    languageSelect.disabled = true;
                 } else {
                     const iAmDriver = me.pairRole === "driver";
 
                     driverButton.classList.toggle("active", iAmDriver);
                     navigatorButton.classList.toggle("active", !iAmDriver);
                     editor.readOnly = !iAmDriver;
-                    languageSelect.disabled = !iAmDriver;
 
                     if (iAmDriver) {
                         roleStatus.textContent = "You are the Driver. You write the code.";
@@ -1313,7 +1300,8 @@
 
             driverButton.addEventListener("click", function() { changeRole("driver"); });
             navigatorButton.addEventListener("click", function() { changeRole("navigator"); });
-                        // -------------------------------------------------
+
+            // -------------------------------------------------
             // 8. SIDEBAR
             // -------------------------------------------------
             document.querySelectorAll(".soon").forEach(function(link) {
@@ -1618,51 +1606,7 @@
             });
 
             // -------------------------------------------------
-            // 10b. TUKAR BAHASA (Python / C++)
-            // -------------------------------------------------
-            languageSelect.addEventListener("change", async function() {
-                if (editor.readOnly) {
-                    // Navigator/teacher tak boleh tukar bahasa — revert
-                    languageSelect.value = room.language || "python";
-                    return;
-                }
-
-                const newLang = languageSelect.value;
-                if (newLang === room.language) return;
-
-                // Simpan bahasa ke Supabase
-                const { error } = await supabaseClient
-                    .from("rooms")
-                    .update({ language: newLang })
-                    .eq("id", room.id);
-
-                if (error) {
-                    console.error(error);
-                    languageSelect.value = room.language || "python";
-                    showStatus("Could not change language");
-                    return;
-                }
-
-                room.language = newLang;
-
-                // Kalau editor kosong atau masih template lama, tukar ke template baru
-                const currentCode = editor.value.trim();
-                const isTemplate = Object.values(TEMPLATES).some(function(t) {
-                    return t.trim() === currentCode;
-                });
-
-                if (currentCode === "" || isTemplate) {
-                    editor.value = TEMPLATES[newLang];
-                    renderGutter();
-                    sendCode();
-                }
-
-                notify("language");
-                showStatus("Language: " + (newLang === "cpp" ? "C++" : "Python"));
-            });
-
-            // -------------------------------------------------
-            // 11. RUN (Python + C++) dan SAVE
+            // 11. RUN (Python) dan SAVE
             // -------------------------------------------------
             let pyodide = null;
             let pyodideLoading = null;
@@ -1689,64 +1633,9 @@
                 return message;
             }
 
-            // Piston API untuk C++
-            async function runCpp(code) {
-                const response = await fetch("https://emkc.org/api/v2/piston/execute", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        language: "c++",
-                        version: "*",
-                        files: [{ content: code }]
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error("Piston API error: " + response.status);
-                }
-
-                return await response.json();
-            }
-
             runButton.addEventListener("click", async function() {
                 outputText.classList.remove("error");
                 runButton.disabled = true;
-
-                const lang = room.language || "python";
-
-                // ----- C++ -----
-                if (lang === "cpp") {
-                    outputText.textContent = "Compiling and running C++...";
-
-                    try {
-                        const result = await runCpp(editor.value);
-
-                        const compileOut = (result.compile && result.compile.output) ? result.compile.output : "";
-                        const runOut = (result.run && result.run.stdout) ? result.run.stdout : "";
-                        const runErr = (result.run && result.run.stderr) ? result.run.stderr : "";
-
-                        const combined = compileOut + (runErr ? "\n" + runErr : "");
-
-                        if (combined.trim() !== "") {
-                            outputText.classList.add("error");
-                            outputText.textContent = combined.trim();
-                        } else if (runOut.trim() !== "") {
-                            outputText.textContent = runOut;
-                        } else {
-                            outputText.textContent = "Code ran successfully with no output. Try adding cout << ...";
-                        }
-                    } catch (err) {
-                        console.error(err);
-                        outputText.classList.add("error");
-                        outputText.textContent = "Could not run C++. Please check your internet connection and try again.";
-                    } finally {
-                        runButton.disabled = false;
-                    }
-
-                    return;
-                }
-
-                // ----- Python (Pyodide) -----
                 outputText.textContent = pyodide
                     ? "Running..."
                     : "Loading Python (the first time may take a little while)...";
@@ -1766,22 +1655,25 @@
 
                 const lines = [];
 
+                // Tangkap output dan ralat
                 py.setStdout({ batched: function(text) { lines.push(text); } });
                 py.setStderr({ batched: function(text) { lines.push(text); } });
 
+                // input(): tunjuk kotak untuk menaip jawapan
                 py.setStdin({
                     stdin: function() {
                         const answer = prompt("Python is asking for input:");
 
                         if (answer === null) {
-                            return undefined;
+                            return undefined;   // dibatalkan
                         }
 
-                        lines.push(answer);
+                        lines.push(answer);     // tunjuk jawapan dalam Output
                         return answer;
                     }
                 });
 
+                // Setiap Run bermula dengan ruang kosong (tiada pembolehubah lama)
                 const namespace = py.runPython("dict()");
 
                 try {
@@ -1811,7 +1703,7 @@
                 // 1. Kemas kini room semasa
                 const { data, error } = await supabaseClient
                     .from("rooms")
-                    .update({ name: name, code: code, language: room.language, saved_at: now })
+                    .update({ name: name, code: code, saved_at: now })
                     .eq("id", room.id)
                     .select();
 
@@ -1864,11 +1756,13 @@
 
             function setupTabs() {
                 if (teacherView) {
+                    // Teacher: tiada live chat, hanya komen
                     tabChat.style.display = "none";
                     tabComments.childNodes[0].nodeValue = "Comments ";
                     document.getElementById("commentForm").style.display = "flex";
                     showTab("comments");
                 } else {
+                    // Pelajar: Live Chat dan Teacher Comments (baca sahaja)
                     document.getElementById("commentForm").style.display = "none";
                     showTab("chat");
                 }
@@ -2031,6 +1925,7 @@
                     head.appendChild(author);
                     head.appendChild(time);
 
+                    // Penulis boleh padam komen sendiri
                     if (c.author_id === user.id) {
                         const del = document.createElement("button");
                         del.className = "comment-delete";
@@ -2051,6 +1946,7 @@
                     item.appendChild(head);
                     item.appendChild(body);
 
+                    // Klik komen: terus ke baris tu dalam editor
                     item.addEventListener("click", function() {
                         scrollToLine(c.line_start);
                     });
@@ -2078,6 +1974,7 @@
                 notify("comments");
             }
 
+            // Bila teacher pilih baris dalam editor, nombor baris terisi sendiri
             function updateLineInputs() {
                 if (!teacherView) return;
 
@@ -2148,7 +2045,7 @@
             });
 
             // -------------------------------------------------
-            // 15. DEGUPAN
+            // 15. DEGUPAN: tanda pelajar aktif dan kira masa penyertaan
             // -------------------------------------------------
             async function sendHeartbeat() {
                 const { error } = await supabaseClient.rpc("heartbeat", {
@@ -2161,6 +2058,7 @@
 
             // -------------------------------------------------
             // 16. SEMAK KEMAS KINI SETIAP 10 SAAT
+            //     (sandaran, kalau ada isyarat masa nyata yang terlepas)
             // -------------------------------------------------
             async function refresh() {
                 const pBefore = sig(participants.map(function(p) { return [p.id, p.pairRole]; }));
@@ -2199,7 +2097,10 @@
 
             // -------------------------------------------------
             // 17. MASA NYATA: DAFTAR SEMUA PENDENGAR (.on)
+            //     SEBELUM subscribe
             // -------------------------------------------------
+
+            // Terima kod dari driver (navigator dan teacher)
             channel.on("broadcast", { event: "code-update" }, function({ payload }) {
                 if (payload.senderId === user.id) return;
 
@@ -2211,6 +2112,7 @@
                 }
             });
 
+            // Terima isyarat bahawa data berubah (role, highlight, chat, komen)
             channel.on("broadcast", { event: "data-changed" }, async function({ payload }) {
                 if (payload.senderId === user.id) return;
 
@@ -2234,20 +2136,10 @@
                     await loadComments();
                     renderComments();
                     renderHighlights();
-                } else if (payload.kind === "language") {
-                    const { data } = await supabaseClient
-                        .from("rooms")
-                        .select("language")
-                        .eq("id", room.id)
-                        .single();
-
-                    if (data) {
-                        room.language = data.language || "python";
-                        languageSelect.value = room.language;
-                    }
                 }
             });
 
+            // Bila ada orang baru masuk, driver hantar kod terkini kepada mereka
             channel.on("presence", { event: "join" }, function({ key }) {
                 if (key === user.id) return;
 
@@ -2281,9 +2173,11 @@
             renderHighlights();
             syncScroll();
 
+            // Dari Recent Comments (teacher dashboard): terus ke baris berkenaan
             const jumpLine = parseInt(urlParams.get("line"), 10);
             if (jumpLine) scrollToLine(jumpLine);
 
+            // Subscribe paling akhir, selepas semua .on didaftar
             channel.subscribe(async function(status) {
                 console.log("channel status:", status);
 
@@ -2292,6 +2186,7 @@
                 }
             });
 
+            // Degupan hanya untuk pelajar
             if (!teacherView) {
                 sendHeartbeat();
                 setInterval(sendHeartbeat, 30000);
@@ -2311,3 +2206,4 @@
 
 </body>
 </html>
+
