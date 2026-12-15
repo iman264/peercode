@@ -1651,6 +1651,7 @@ async function loadLanguage() {
 
     room.language = data.language || "python";
     languageSelect.value = room.language;
+    console.log("language synced:", room.language);
 }
 languageSelect.addEventListener("change", async function() {
     const oldLanguage = room.language || "python";
@@ -2237,46 +2238,46 @@ languageSelect.addEventListener("change", async function() {
 
             // Terima kod dari driver (navigator dan teacher)
             channel.on("broadcast", { event: "code-update" }, function({ payload }) {
-                if (payload.senderId === user.id) return;
+    if (payload.senderId === user.id) return;
 
-                if (editor.readOnly) {
-                    editor.value = payload.content;
-                    lastSavedCode = payload.content;
-                    renderGutter();
-                    syncScroll();
-                }
-            });
+    if (editor.readOnly) {
+        editor.value = payload.content;
+        lastSavedCode = payload.content;
+        renderGutter();
+        syncScroll();
+    }
+});
+            // Terima isyarat bahawa data berubah (role, highlight, chat, komen, language)
+channel.on("broadcast", { event: "data-changed" }, async function({ payload }) {
+    if (payload.senderId === user.id) return;
 
-            // Terima isyarat bahawa data berubah (role, highlight, chat, komen)
-            channel.on("broadcast", { event: "data-changed" }, async function({ payload }) {
-                if (payload.senderId === user.id) return;
+    if (payload.kind === "language") {
+        await loadLanguage();
+        return;
+    }
 
-                if (payload.kind === "language") {
-    await loadLanguage();
-    return;
-}   
-                if (payload.kind === "roles") {
-                    await loadParticipants();
-                    if (!me) return;
-                    renderOwner();
-                    renderRoles();
-                    renderChat();
-                    renderComments();
-                    renderHighlights();
-                } else if (payload.kind === "highlights") {
-                    await loadHighlights();
-                    renderHighlights();
-                } else if (payload.kind === "chat") {
-                    if (!teacherView) {
-                        await loadMessages();
-                        renderChat();
-                    }
-                } else if (payload.kind === "comments") {
-                    await loadComments();
-                    renderComments();
-                    renderHighlights();
-                }
-            });
+    if (payload.kind === "roles") {
+        await loadParticipants();
+        if (!me) return;
+        renderOwner();
+        renderRoles();
+        renderChat();
+        renderComments();
+        renderHighlights();
+    } else if (payload.kind === "highlights") {
+        await loadHighlights();
+        renderHighlights();
+    } else if (payload.kind === "chat") {
+        if (!teacherView) {
+            await loadMessages();
+            renderChat();
+        }
+    } else if (payload.kind === "comments") {
+        await loadComments();
+        renderComments();
+        renderHighlights();
+    }
+});
 
             // Bila ada orang baru masuk, driver hantar kod terkini kepada mereka
             channel.on("presence", { event: "join" }, function({ key }) {
