@@ -1637,6 +1637,21 @@
     cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello World" << std::endl;\n    return 0;\n}'
 };
 
+async function loadLanguage() {
+    const { data, error } = await supabaseClient
+        .from("rooms")
+        .select("language")
+        .eq("id", room.id)
+        .single();
+
+    if (error || !data) {
+        console.error(error);
+        return;
+    }
+
+    room.language = data.language || "python";
+    languageSelect.value = room.language;
+}
 languageSelect.addEventListener("change", async function() {
     const oldLanguage = room.language || "python";
     const newLanguage = languageSelect.value;
@@ -1686,6 +1701,7 @@ languageSelect.addEventListener("change", async function() {
     }
 
     showStatus("Language changed ✓");
+    notify("language");
 });
             // -------------------------------------------------
             // 11. RUN (Python) dan SAVE
@@ -2190,6 +2206,7 @@ languageSelect.addEventListener("change", async function() {
                 if (!teacherView) await loadMessages();
                 await loadComments();
                 await loadHighlights();
+                await loadLanguage();
 
                 const pAfter = sig(participants.map(function(p) { return [p.id, p.pairRole]; }));
                 const cAfter = sig(comments.map(function(c) { return c.id; }));
@@ -2234,6 +2251,10 @@ languageSelect.addEventListener("change", async function() {
             channel.on("broadcast", { event: "data-changed" }, async function({ payload }) {
                 if (payload.senderId === user.id) return;
 
+                if (payload.kind === "language") {
+    await loadLanguage();
+    return;
+}   
                 if (payload.kind === "roles") {
                     await loadParticipants();
                     if (!me) return;
