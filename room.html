@@ -1069,6 +1069,7 @@
             const roleStatus = document.getElementById("roleStatus");
             const gutterInner = document.getElementById("gutterInner");
             const highlightInner = document.getElementById("highlightInner");
+            const languageSelect = document.getElementById("languageSelect");
 
             document.getElementById("dashboardLink").href = dashboardUrl;
 
@@ -1104,6 +1105,7 @@
 
             roomNameInput.value = room.name;
             editor.value = room.code || "";
+            languageSelect.value = room.language || "python";
             document.getElementById("roomCodeText").textContent = room.join_code;
 
             // -------------------------------------------------
@@ -1240,12 +1242,14 @@
                     highlightButton.style.display = "none";
                     clearHighlightButton.style.display = "none";
                     saveButton.style.display = "none";
+                    languageSelect.disabled = true;
                 } else {
                     const iAmDriver = me.pairRole === "driver";
 
                     driverButton.classList.toggle("active", iAmDriver);
                     navigatorButton.classList.toggle("active", !iAmDriver);
                     editor.readOnly = !iAmDriver;
+                    languageSelect.disabled = !iAmDriver;
 
                     if (iAmDriver) {
                         roleStatus.textContent = "You are the Driver. You write the code.";
@@ -1604,7 +1608,61 @@
                 renderHighlights();
                 notify("highlights");
             });
+            const TEMPLATES = {
+    python: 'def hello():\n    print("Hello World")\n\nhello()',
+    cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello World" << std::endl;\n    return 0;\n}'
+};
 
+languageSelect.addEventListener("change", async function() {
+    const oldLanguage = room.language || "python";
+    const newLanguage = languageSelect.value;
+
+    if (editor.readOnly) {
+        languageSelect.value = oldLanguage;
+        return;
+    }
+
+    // Tukar template hanya kalau student belum tulis code sendiri
+    const current = editor.value.trim();
+    const useTemplate = current === "" || current === TEMPLATES[oldLanguage].trim();
+
+    const changes = { language: newLanguage };
+
+    if (useTemplate) {
+        changes.code = TEMPLATES[newLanguage];
+        clearTimeout(draftTimer);
+    }
+
+    languageSelect.disabled = true;
+
+    const { data, error } = await supabaseClient
+        .from("rooms")
+        .update(changes)
+        .eq("id", room.id)
+        .select();
+
+    languageSelect.disabled = editor.readOnly;
+
+    if (error || !data || data.length === 0) {
+        console.error(error);
+        languageSelect.value = oldLanguage;
+        showStatus("Could not change language");
+        return;
+    }
+
+    room.language = newLanguage;
+
+    if (useTemplate) {
+        editor.value = changes.code;
+        room.code = changes.code;
+        lastSavedCode = changes.code;
+        renderGutter();
+        syncScroll();
+        sendCode();
+    }
+
+    showStatus("Language changed ✓");
+});
             // -------------------------------------------------
             // 11. RUN (Python) dan SAVE
             // -------------------------------------------------
