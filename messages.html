@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages | PeerCode</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #F8F5FF;
+            color: #222;
+        }
+
+        /* ===== Bar atas ===== */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 30px;
+            background: white;
+            box-shadow: 0 2px 12px rgba(93, 63, 211, 0.08);
+        }
+
+        .navbar .logo {
+            color: #182230;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .navbar .logo span {
+            color: #5D3FD3;
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-button {
+            padding: 9px 18px;
+            background: white;
+            color: #5D3FD3;
+            border: 1px solid #5D3FD3;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .nav-button:hover {
+            background: #5D3FD3;
+            color: white;
+        }
+
+        /* ===== Layout ===== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+            height: calc(100vh - 140px);
+            min-height: 480px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(93, 63, 211, 0.10);
+        }
+
+        /* ===== Panel kiri ===== */
+        .list-panel {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            min-height: 0;
+        }
+
+        .list-panel h2 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .panel-hint {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .search-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .search-row input:focus,
+        .composer input:focus {
+            border-color: #5D3FD3;
+        }
+
+        .primary-button {
+            padding: 11px 16px;
+            background: #5D3FD3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .primary-button:hover {
+            background: #4930B0;
+        }
+
+        .primary-button:disabled {
+            background: #A99BE0;
+            cursor: not-allowed;
+        }
+
+        .search-message {
+            font-size: 12px;
+            color: #D93025;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .search-result {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #E5DDFB;
+            border-radius: 10px;
+            background: #FBF9FF;
+        }
+
+        .search-result .info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .search-result .name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .search-result .role {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .conv-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #5D3FD3;
+            margin: 18px 0 8px;
+        }
+
+        .conv-list {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .empty-text {
+            font-size: 13px;
+            color: #999;
+            line-height: 1.5;
+        }
+
+        .conv-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .conv-item:hover {
+            background: #FBF9FF;
+        }
+
+        .conv-item.active {
+            background: #F3EFFF;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #5D3FD3;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .conv-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .conv-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .conv-preview {
+            font-size: 12px;
+            color: #888;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .unread-badge {
+            background: #D93025;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            min-width: 20px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        /* ===== Panel chat ===== */
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .chat-empty {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 30px;
+            color: #999;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .chat-body {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            border-bottom: 1px solid #EEE8FF;
+        }
+
+        .back-button {
+            display: none;
+            background: none;
+            border: none;
+            color: #5D3FD3;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .chat-header .name {
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .chat-header .role {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .bubble {
+            max-width: 70%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .bubble.mine {
+            align-self: flex-end;
+            background: #5D3FD3;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bubble.theirs {
+            align-self: flex-start;
+            background: #F3EFFF;
+            color: #222;
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble .time {
+            display: block;
+            font-size: 10px;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        .share-panel {
+            display: none;
+            gap: 8px;
+            padding: 10px 20px;
+            border-top: 1px solid #EEE8FF;
+            background: #FBF9FF;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .share-panel select {
+            flex: 1;
+            min-width: 140px;
+            padding: 9px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .share-note {
+            width: 100%;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .composer {
+            display: flex;
+            gap: 8px;
+            padding: 14px 20px;
+            border-top: 1px solid #EEE8FF;
+        }
+
+        .composer input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .ghost-button {
+            padding: 11px 14px;
+            background: white;
+            color: #5D3FD3;
+            border: 1px solid #5D3FD3;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .ghost-button:hover {
+            background: #F8F5FF;
+        }
+
+        .status-line {
+            font-size: 12px;
+            color: #D93025;
+            padding: 0 20px 8px;
+            min-height: 20px;
+        }
+
+        /* ===== Skrin kecil ===== */
+        @media (max-width: 800px) {
+            .navbar {
+                padding: 14px 18px;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+                height: calc(100vh - 120px);
+            }
+
+            .layout.chat-open .list-panel {
+                display: none;
+            }
+
+            .layout:not(.chat-open) .chat-panel {
+                display: none;
+            }
+
+            .back-button {
+                display: block;
+            }
+
+            .bubble {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- BAR ATAS -->
+    <div class="navbar">
+        <div class="logo">Peer<span>Code:)</span></div>
+
+        <div class="navbar-right">
+            <a class="nav-button" id="dashboardLink" href="login.html">← Dashboard</a>
+            <a class="nav-button" href="profile.html">Profile</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="layout" id="layout">
+
+            <!-- ===== PANEL KIRI ===== -->
+            <div class="card list-panel">
+                <h2>Messages</h2>
+                <p class="panel-hint">Find someone by their full email address to start a conversation, for example to send your room code to a future partner.</p>
+
+                <form class="search-row" id="searchForm">
+                    <input type="email" id="searchEmail" placeholder="Their email address" autocomplete="off" required>
+                    <button type="submit" class="primary-button" id="searchButton">Find</button>
+                </form>
+                <p class="search-message" id="searchMessage"></p>
+
+                <div class="search-result" id="searchResult">
+                    <div class="avatar" id="resultAvatar"></div>
+                    <div class="info">
+                        <div class="name" id="resultName"></div>
+                        <div class="role" id="resultRole"></div>
+                    </div>
+                    <button type="button" class="primary-button" id="resultButton">Message</button>
+                </div>
+
+                <div class="conv-title">Conversations</div>
+                <div class="conv-list" id="convList"><p class="empty-text">Loading...</p></div>
+            </div>
+
+            <!-- ===== PANEL CHAT ===== -->
+            <div class="card chat-panel">
+
+                <div class="chat-empty" id="chatEmpty">
+                    Select a conversation,<br>or find someone by email to start a new one.
+                </div>
+
+                <div class="chat-body" id="chatBody">
+                    <div class="chat-header">
+                        <button class="back-button" id="backButton" type="button" aria-label="Back to conversations">←</button>
+                        <div class="avatar" id="chatAvatar"></div>
+                        <div>
+                            <div class="name" id="chatName"></div>
+                            <div class="role" id="chatRole"></div>
+                        </div>
+                    </div>
+
+                    <div class="messages" id="messages"></div>
+
+                    <div class="share-panel" id="sharePanel">
+                        <select id="shareSelect"></select>
+                        <button type="button" class="primary-button" id="shareSendButton">Send code</button>
+                        <p class="share-note">This sends the room name and its join code to this person.</p>
+                    </div>
+
+                    <p class="status-line" id="statusLine"></p>
+
+                    <form class="composer" id="composer">
+                        <button type="button" class="ghost-button" id="shareToggle" title="Send one of your room codes">🔑 Share room code</button>
+                        <input type="text" id="messageInput" placeholder="Type a message..." maxlength="1000" autocomplete="off">
+                        <button type="submit" class="primary-button" id="sendButton">Send</button>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+
+    <script>
+        let myId = null;
+        let activePartner = null;      // { id, full_name, role }
+        let conversations = [];
+        let shownIds = new Set();
+        let lastMessageCount = 0;
+        let roomsLoaded = false;
+        let dmChannel = null;
+
+        const layout = document.getElementById("layout");
+        const convList = document.getElementById("convList");
+        const messagesBox = document.getElementById("messages");
+        const statusLine = document.getElementById("statusLine");
+
+        function roleText(role) {
+            return role === "teacher" ? "Teacher" : "Student";
+        }
+
+        function initial(name) {
+            return (name || "?").charAt(0).toUpperCase();
+        }
+
+        function formatTime(isoString) {
+            return new Date(isoString).toLocaleString("en-GB", {
+                day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+            });
+        }
+
+        function showStatus(text) {
+            statusLine.textContent = text;
+            if (text) setTimeout(function() {
+                if (statusLine.textContent === text) statusLine.textContent = "";
+            }, 4000);
+        }
+
+        // =====================================================
+        // 1. SEMAK SESI DAN AMBIL PROFIL
+        // =====================================================
+        async function start() {
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+
+            if (!sessionData.session) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            myId = sessionData.session.user.id;
+
+            const { data: profile, error } = await supabaseClient
+                .from("profiles")
+                .select("full_name, role")
+                .eq("id", myId)
+                .single();
+
+            if (error || !profile) {
+                await supabaseClient.auth.signOut();
+                window.location.href = "login.html";
+                return;
+            }
+
+            document.getElementById("dashboardLink").href = profile.role === "teacher"
+                ? "teacher-dashboard.html"
+                : "student-dashboard.html";
+
+            await loadConversations();
+            listenForNewMessages();
+
+            // Sandaran kalau isyarat masa nyata terlepas
+            setInterval(loadConversations, 15000);
+            setInterval(function() {
+                if (activePartner) loadMessages(false);
+            }, 10000);
+
+            // Buka terus perbualan kalau datang dari link ?to=
+            const params = new URLSearchParams(window.location.search);
+            const to = params.get("to");
+            if (to) {
+                const found = conversations.find(function(c) { return c.partner_id === to; });
+                if (found) {
+                    openChat({ id: found.partner_id, full_name: found.full_name, role: found.role });
+                }
+            }
+        }
+
+        // =====================================================
+        // 2. SENARAI PERBUALAN
+        // =====================================================
+        async function loadConversations() {
+            const { data, error } = await supabaseClient.rpc("my_conversations");
+
+            if (error) {
+                console.error(error);
+                convList.innerHTML = "";
+                const msg = document.createElement("p");
+                msg.className = "empty-text";
+                msg.textContent = "Could not load conversations: " + error.message;
+                convList.appendChild(msg);
+                return;
+            }
+
+            conversations = data || [];
+            renderConversations();
+        }
+
+        function renderConversations() {
+            convList.innerHTML = "";
+
+            const items = conversations.slice();
+
+            // Perbualan baru yang belum ada mesej
+            if (activePartner && !items.some(function(c) { return c.partner_id === activePartner.id; })) {
+                items.unshift({
+                    partner_id: activePartner.id,
+                    full_name: activePartner.full_name,
+                    role: activePartner.role,
+                    last_text: "No messages yet",
+                    unread_count: 0
+                });
+            }
+
+            if (items.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "empty-text";
+                empty.textContent = "No conversations yet. Find someone by email above.";
+                convList.appendChild(empty);
+                return;
+            }
+
+            items.forEach(function(c) {
+                const row = document.createElement("div");
+                row.className = "conv-item" + (activePartner && activePartner.id === c.partner_id ? " active" : "");
+
+                const avatar = document.createElement("div");
+                avatar.className = "avatar";
+                avatar.textContent = initial(c.full_name);
+
+                const info = document.createElement("div");
+                info.className = "conv-info";
+
+                const name = document.createElement("div");
+                name.className = "conv-name";
+                name.textContent = c.full_name;
+
+                const preview = document.createElement("div");
+                preview.className = "conv-preview";
+                preview.textContent = c.last_text;
+
+                info.appendChild(name);
+                info.appendChild(preview);
+
+                row.appendChild(avatar);
+                row.appendChild(info);
+
+                if (c.unread_count > 0 && !(activePartner && activePartner.id === c.partner_id)) {
+                    const badge = document.createElement("span");
+                    badge.className = "unread-badge";
+                    badge.textContent = c.unread_count;
+                    row.appendChild(badge);
+                }
+
+                row.addEventListener("click", function() {
+                    openChat({ id: c.partner_id, full_name: c.full_name, role: c.role });
+                });
+
+                convList.appendChild(row);
+            });
+        }
+
+        // =====================================================
+        // 3. CARI ORANG GUNA EMAIL
+        // =====================================================
+        const searchMessage = document.getElementById("searchMessage");
+        const searchResult = document.getElementById("searchResult");
+        let foundPerson = null;
+
+        document.getElementById("searchForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const button = document.getElementById("searchButton");
+            const email = document.getElementById("searchEmail").value.trim();
+
+            searchMessage.style.display = "none";
+            searchResult.style.display = "none";
+            foundPerson = null;
+
+            if (email === "") return;
+
+            button.disabled = true;
+            button.textContent = "...";
+
+            const { data, error } = await supabaseClient.rpc("find_user_by_email", { p_email: email });
+
+            button.disabled = false;
+            button.textContent = "Find";
+
+            if (error) {
+                console.error(error);
+                searchMessage.textContent = "Search failed: " + error.message;
+                searchMessage.style.display = "block";
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                searchMessage.textContent = "No user found with that email.";
+                searchMessage.style.display = "block";
+                return;
+            }
+
+            foundPerson = data[0];
+
+            document.getElementById("resultAvatar").textContent = initial(foundPerson.full_name);
+            document.getElementById("resultName").textContent = foundPerson.full_name;
+            document.getElementById("resultRole").textContent = roleText(foundPerson.role);
+            searchResult.style.display = "flex";
+        });
+
+        document.getElementById("resultButton").addEventListener("click", function() {
+            if (!foundPerson) return;
+
+            openChat(foundPerson);
+
+            document.getElementById("searchEmail").value = "";
+            searchResult.style.display = "none";
+            foundPerson = null;
+        });
+
+        // =====================================================
+        // 4. BUKA PERBUALAN dan PAPAR MESEJ
+        // =====================================================
+        async function openChat(partner) {
+            activePartner = partner;
+            shownIds = new Set();
+            lastMessageCount = 0;
+
+            document.getElementById("chatEmpty").style.display = "none";
+            document.getElementById("chatBody").style.display = "flex";
+            document.getElementById("sharePanel").style.display = "none";
+            layout.classList.add("chat-open");
+
+            document.getElementById("chatAvatar").textContent = initial(partner.full_name);
+            document.getElementById("chatName").textContent = partner.full_name;
+            document.getElementById("chatRole").textContent = roleText(partner.role);
+
+            messagesBox.innerHTML = "";
+            renderConversations();
+
+            await loadMessages(true);
+            await markRead();
+            document.getElementById("messageInput").focus();
+        }
+
+        document.getElementById("backButton").addEventListener("click", function() {
+            layout.classList.remove("chat-open");
+        });
+
+        function addBubble(msg) {
+            if (shownIds.has(msg.id)) return;
+            shownIds.add(msg.id);
+
+            const bubble = document.createElement("div");
+            bubble.className = "bubble " + (msg.sender_id === myId ? "mine" : "theirs");
+            bubble.textContent = msg.text;
+
+            const time = document.createElement("span");
+            time.className = "time";
+            time.textContent = formatTime(msg.created_at);
+            bubble.appendChild(time);
+
+            messagesBox.appendChild(bubble);
+        }
+
+        async function loadMessages(scrollDown) {
+            if (!activePartner) return;
+
+            const partnerId = activePartner.id;
+
+            // Ambil 200 mesej TERBARU, kemudian susun dari lama ke baru
+            const { data, error } = await supabaseClient
+                .from("direct_messages")
+                .select("id, sender_id, recipient_id, text, created_at")
+                .or(
+                    "and(sender_id.eq." + myId + ",recipient_id.eq." + partnerId + ")," +
+                    "and(sender_id.eq." + partnerId + ",recipient_id.eq." + myId + ")"
+                )
+                .order("created_at", { ascending: false })
+                .limit(200);
+
+            // Pengguna mungkin dah tukar perbualan semasa menunggu
+            if (!activePartner || activePartner.id !== partnerId) return;
+
+            if (error) {
+                console.error(error);
+                showStatus("Could not load messages.");
+                return;
+            }
+
+            const list = (data || []).reverse();
+
+            if (list.length === lastMessageCount && !scrollDown) return;
+            lastMessageCount = list.length;
+
+            shownIds = new Set();
+            messagesBox.innerHTML = "";
+
+            if (list.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "empty-text";
+                empty.textContent = "No messages yet. Say hi 👋";
+                messagesBox.appendChild(empty);
+            } else {
+                list.forEach(addBubble);
+            }
+
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }
+
+        async function markRead() {
+            if (!activePartner) return;
+
+            const { error } = await supabaseClient.rpc("mark_conversation_read", {
+                p_partner: activePartner.id
+            });
+
+            if (error) console.error(error);
+
+            await loadConversations();
+        }
+
+        // =====================================================
+        // 5. HANTAR MESEJ
+        // =====================================================
+        async function sendText(text) {
+            if (!activePartner || text === "") return false;
+
+            const { data, error } = await supabaseClient
+                .from("direct_messages")
+                .insert({ recipient_id: activePartner.id, text: text })
+                .select()
+                .single();
+
+            if (error) {
+                console.error(error);
+                showStatus("Message not sent: " + error.message);
+                return false;
+            }
+
+            // Buang teks "No messages yet" kalau ada
+            const placeholder = messagesBox.querySelector(".empty-text");
+            if (placeholder) placeholder.remove();
+
+            addBubble(data);
+            lastMessageCount += 1;
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+
+            await loadConversations();
+            return true;
+        }
+
+        document.getElementById("composer").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const input = document.getElementById("messageInput");
+            const button = document.getElementById("sendButton");
+            const text = input.value.trim();
+
+            if (text === "") return;
+
+            button.disabled = true;
+            input.value = "";
+
+            const ok = await sendText(text);
+            if (!ok) input.value = text;
+
+            button.disabled = false;
+            input.focus();
+        });
+
+        // =====================================================
+        // 6. KONGSI ROOM CODE
+        // =====================================================
+        const sharePanel = document.getElementById("sharePanel");
+        const shareSelect = document.getElementById("shareSelect");
+
+        document.getElementById("shareToggle").addEventListener("click", async function() {
+            const showing = sharePanel.style.display === "flex";
+
+            if (showing) {
+                sharePanel.style.display = "none";
+                return;
+            }
+
+            sharePanel.style.display = "flex";
+
+            if (roomsLoaded) return;
+
+            const { data, error } = await supabaseClient
+                .from("rooms")
+                .select("id, name, join_code")
+                .order("created_at", { ascending: false });
+
+            shareSelect.innerHTML = "";
+
+            if (error) {
+                console.error(error);
+                showStatus("Could not load your rooms.");
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                const option = document.createElement("option");
+                option.textContent = "You have no rooms yet. Create one from your dashboard.";
+                option.value = "";
+                shareSelect.appendChild(option);
+                return;
+            }
+
+            data.forEach(function(room) {
+                const option = document.createElement("option");
+                option.value = room.join_code;
+                option.dataset.name = room.name;
+                option.textContent = room.name + " (" + room.join_code + ")";
+                shareSelect.appendChild(option);
+            });
+
+            roomsLoaded = true;
+        });
+
+        document.getElementById("shareSendButton").addEventListener("click", async function() {
+            const option = shareSelect.options[shareSelect.selectedIndex];
+
+            if (!option || !option.value) {
+                showStatus("Choose a room first.");
+                return;
+            }
+
+            const button = this;
+            button.disabled = true;
+
+            const text = "Join my room \"" + option.dataset.name + "\" with code " + option.value +
+                ". On your dashboard, click Join a Room and enter this code.";
+
+            const ok = await sendText(text);
+            if (ok) sharePanel.style.display = "none";
+
+            button.disabled = false;
+        });
+
+        // =====================================================
+        // 7. MESEJ MASA NYATA
+        // =====================================================
+        function listenForNewMessages() {
+            dmChannel = supabaseClient
+                .channel("dm:" + myId)
+                .on(
+                    "postgres_changes",
+                    {
+                        event: "INSERT",
+                        schema: "public",
+                        table: "direct_messages",
+                        filter: "recipient_id=eq." + myId
+                    },
+                    async function(payload) {
+                        const msg = payload.new;
+
+                        if (activePartner && msg.sender_id === activePartner.id) {
+                            const placeholder = messagesBox.querySelector(".empty-text");
+                            if (placeholder) placeholder.remove();
+
+                            addBubble(msg);
+                            lastMessageCount += 1;
+                            messagesBox.scrollTop = messagesBox.scrollHeight;
+                            await markRead();
+                        } else {
+                            await loadConversations();
+                        }
+                    }
+                )
+                .subscribe(function(status) {
+                    console.log("messages channel:", status);
+                });
+        }
+
+        window.addEventListener("beforeunload", function() {
+            if (dmChannel) supabaseClient.removeChannel(dmChannel);
+        });
+
+        // =====================================================
+        // MULA
+        // =====================================================
+        start();
+    </script>
+
+</body>
+</html>
