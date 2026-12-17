@@ -136,6 +136,44 @@
             margin-bottom: 20px;
         }
 
+        /* ===== Kad Messages ===== */
+        .messages-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .messages-card:hover {
+            background: #FBF9FF;
+        }
+
+        .messages-card .card-description {
+            margin-bottom: 0;
+        }
+
+        .open-link {
+            color: #5D3FD3;
+            font-weight: bold;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .unread-badge {
+            background: #D93025;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
         /* ===== Butang dan input ===== */
         .primary-button {
             width: 100%;
@@ -246,6 +284,11 @@
             .user-name #userNameDisplay {
                 display: none;
             }
+
+            .messages-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
         }
     </style>
 </head>
@@ -272,6 +315,15 @@
             <h1>Hello, <span id="welcomeName"></span>! 👋</h1>
             <p>Ready to code with a partner today?</p>
         </div>
+
+        <!-- MESSAGES -->
+        <a class="card messages-card" href="messages.html">
+            <div>
+                <h2>💬 Messages <span class="unread-badge" id="unreadBadge" style="display:none;"></span></h2>
+                <p class="card-description">Chat with a future partner or your teacher and send them your room code. No room needed.</p>
+            </div>
+            <span class="open-link">Open Messages →</span>
+        </a>
 
         <!-- CREATE ROOM dan JOIN ROOM -->
         <div class="room-actions">
@@ -369,6 +421,10 @@
             document.getElementById("userNameDisplay").textContent = profile.full_name;
             document.getElementById("welcomeName").textContent = profile.full_name.split(" ")[0];
 
+            // Badge mesej belum baca (dikemas kini setiap 30 saat)
+            loadUnread();
+            setInterval(loadUnread, 30000);
+
             await loadRooms();
         }
 
@@ -382,7 +438,26 @@
         });
 
         // =====================================================
-        // 3. SENARAI ROOM
+        // 3. BADGE MESEJ BELUM BACA
+        // =====================================================
+        async function loadUnread() {
+            const { data, error } = await supabaseClient.rpc("my_conversations");
+
+            if (error) {
+                console.error(error);
+                return;
+            }
+
+            let total = 0;
+            (data || []).forEach(function(c) { total += Number(c.unread_count); });
+
+            const badge = document.getElementById("unreadBadge");
+            badge.textContent = total + " new";
+            badge.style.display = total > 0 ? "inline" : "none";
+        }
+
+        // =====================================================
+        // 4. SENARAI ROOM
         // =====================================================
         function formatDate(isoString) {
             return new Date(isoString).toLocaleDateString("en-GB", {
@@ -476,7 +551,7 @@
         }
 
         // =====================================================
-        // 4. CREATE ROOM
+        // 5. CREATE ROOM
         // =====================================================
         document.getElementById("createRoomButton").addEventListener("click", async function() {
             const button = this;
@@ -505,7 +580,7 @@
         });
 
         // =====================================================
-        // 5. JOIN ROOM
+        // 6. JOIN ROOM
         // =====================================================
         const joinError = document.getElementById("joinError");
 
